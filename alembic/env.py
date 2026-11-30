@@ -24,11 +24,9 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 from app.database import Base
-from app.src.models.bandeira_model import Bandeira
 from app.src.models.consumo_model import Consumos
 from app.src.models.dica_model import Dica
 from app.src.models.metas_model import Meta
-from app.src.models.tarifa_model import Tarifa
 from app.src.models.usuario_model import Usuario
 
 target_metadata = Base.metadata

@@ -26,6 +26,10 @@ class ResetSenhaRequest(BaseModel):
     codigo: str
     nova_senha: str
 
+class VerificarEmailRequest(BaseModel):
+    email: EmailStr
+    codigo: str
+
 class UsuarioUpdate(BaseModel):
     nome: Optional[str] = None
     email: Optional[EmailStr] = None

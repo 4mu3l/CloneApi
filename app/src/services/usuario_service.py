@@ -4,10 +4,10 @@ import string
 from sqlalchemy.orm import Session
 from pydantic import EmailStr
 from app.src.models.usuario_model import Usuario
-from app.src.schemas.usuario_schema import UsuarioCreate, UsuarioUpdate, UsuarioLogin, ResetSenhaRequest, EmailRequest
+from app.src.schemas.usuario_schema import UsuarioCreate, UsuarioUpdate, UsuarioLogin
 from app.security import *
 from fastapi import HTTPException
-from app.src.services.email_recup import enviar_email_recuperacao
+from app.src.services.email_service import enviar_email_recuperacao
 
 
 def criar_usuario(db: Session, usuario: UsuarioCreate):
@@ -16,6 +16,7 @@ def criar_usuario(db: Session, usuario: UsuarioCreate):
         return {"status": "Erro", "mensagem": "Email já cadastrado!"}
 
     senha_hash = gerar_senha(usuario.senha)
+    codigo_verificacao = ''.join(random.choices(string.digits, k=6))
     novo_usuario = Usuario(
         nome=usuario.nome,
         email=usuario.email,
@@ -23,6 +24,7 @@ def criar_usuario(db: Session, usuario: UsuarioCreate):
         ativo=usuario.ativo,
         admin=usuario.admin
     )
+    novo_usuario.codigo_verificacao = codigo_verificacao
 
     db.add(novo_usuario)
     db.commit()
@@ -31,6 +33,7 @@ def criar_usuario(db: Session, usuario: UsuarioCreate):
     return {
         "status": "Sucesso",
         "mensagem": f"Usuário {usuario.nome} cadastrado!",
+        "codigo_verificacao": codigo_verificacao,
         "usuario": {
             "id": novo_usuario.id,
             "nome": novo_usuario.nome,
@@ -39,6 +42,23 @@ def criar_usuario(db: Session, usuario: UsuarioCreate):
             "admin": novo_usuario.admin,
         },
     }
+
+def verificar_email_codigo(db: Session, email: str, codigo: str):
+    if not codigo or not email:
+        return {"status": "Erro", "mensagem": "E-mail e código são obrigatórios."}
+
+    usuario = db.query(Usuario).filter(Usuario.email == email).first()
+    if not usuario:
+        return {"status": "Erro", "mensagem": "Usuário não encontrado."}
+
+    if not usuario.codigo_verificacao or usuario.codigo_verificacao != codigo:
+        return {"status": "Erro", "mensagem": "Código de verificação inválido."}
+
+    usuario.email_verificado = True
+    usuario.codigo_verificacao = None  # Limpa o código para não ser reusado
+    db.commit()
+    db.refresh(usuario)
+    return {"status": "Sucesso", "mensagem": "E-mail verificado com sucesso!"}
 
 
 def gerar_codigo_recuperacao(db: Session, email: EmailStr) -> str:

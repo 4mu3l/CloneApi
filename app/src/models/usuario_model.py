@@ -11,7 +11,9 @@ class Usuario(Base):
     senha = Column("senha", String)
     ativo = Column("ativo", Boolean)
     admin = Column("admin", Boolean, default=False)
+    email_verificado = Column("email_verificado", Boolean, default=False)
     codigo_recuperacao = Column("codigo_recuperacao", String, nullable=True)
+    codigo_verificacao = Column("codigo_verificacao", String, nullable=True)
     
     # Relacionamentos
     consumos = relationship("Consumos", back_populates="usuario", cascade="all, delete-orphan")

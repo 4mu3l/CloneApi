@@ -25,4 +25,8 @@ def verificar_token(token: str = Depends(oauth2_schema), session: Session = Depe
     usuario = session.query(Usuario).filter(Usuario.id == id_usuario).first()
     if not usuario:
         raise HTTPException(status_code=401, detail="Acesso inválido")
+
+    if not usuario.email_verificado:
+        raise HTTPException(status_code=403, detail="Acesso negado: E-mail não verificado")
+
     return usuario

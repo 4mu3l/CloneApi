@@ -5,15 +5,19 @@ from pydantic import EmailStr
 from app.src.models.usuario_model import Usuario as UsuarioModel
 from app.src.schemas.usuario_schema import *
 from app.src.services.usuario_service import *
-from app.src.services.email_recup import enviar_email_recuperacao
+from app.src.services.email_service import enviar_email_recuperacao, enviar_email_verificacao
 from app.security import verificar_senha, criar_token_acesso
 from app.dependedecies import pegar_sessao, verificar_token
 
 router = APIRouter(prefix="/usuarios", tags=["Usuários"])
 
 @router.post("/", tags=["Usuários"])
-def cadastrar_usuario(user: UsuarioCreate, db: Session = Depends(pegar_sessao)):
-    return criar_usuario(db, user)
+def cadastrar_usuario(user: UsuarioCreate, background_tasks: BackgroundTasks, db: Session = Depends(pegar_sessao)):
+    resposta = criar_usuario(db, user)
+    if resposta.get("status") == "Sucesso" and "codigo_verificacao" in resposta:
+        codigo = resposta.pop("codigo_verificacao")
+        background_tasks.add_task(enviar_email_verificacao, user.email, codigo)
+    return resposta
 
 @router.post("/solicitar-recuperacao", tags=["Usuários"])
 def solicitar_recuperacao(
@@ -27,6 +31,10 @@ def solicitar_recuperacao(
         background_tasks.add_task(enviar_email_recuperacao, request.email, codigo)
 
     return {"message": "Se o e-mail existir, um código de recuperação foi enviado."}
+
+@router.post("/verificar-email", tags=["Usuários"])
+def verificar_email_route(request: VerificarEmailRequest, db: Session = Depends(pegar_sessao)):
+    return verificar_email_codigo(db, request.email, request.codigo)
 
 @router.post("/resetar-senha", tags=["Usuários"])
 async def resetar_senha_route(request: ResetSenhaRequest, db: Session = Depends(pegar_sessao)):
